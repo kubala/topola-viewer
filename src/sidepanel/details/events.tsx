@@ -237,10 +237,16 @@ function eventFiles(
   return result;
 }
 
-function eventSources(entry: GedcomEntry, gedcom: GedcomData): Source[] {
+function eventSources(
+  entry: GedcomEntry,
+  gedcom: GedcomData,
+  images?: Map<string, string>,
+): Source[] {
   return entry.tree
     .filter((subEntry) => 'SOUR' === subEntry.tag)
-    .map((sourceEntryReference) => mapToSource(sourceEntryReference, gedcom));
+    .map((sourceEntryReference) =>
+      mapToSource(sourceEntryReference, gedcom, images),
+    );
 }
 
 function eventNotes(entry: GedcomEntry, gedcom: GedcomData): string[][] {
@@ -296,7 +302,7 @@ function toIndiEvent(
       images: eventImages(entry, gedcom, images),
       files: eventFiles(entry, gedcom, images),
       notes: eventNotes(entry, gedcom),
-      sources: eventSources(entry, gedcom),
+      sources: eventSources(entry, gedcom, images),
       indi: indi,
     },
   ];
@@ -322,7 +328,7 @@ function toFamilyEvents(
       images: eventImages(familyEvent, gedcom, images),
       files: eventFiles(familyEvent, gedcom, images),
       notes: eventNotes(familyEvent, gedcom),
-      sources: eventSources(familyEvent, gedcom),
+      sources: eventSources(familyEvent, gedcom, images),
       indi: indi,
     };
   });

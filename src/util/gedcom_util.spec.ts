@@ -1,3 +1,4 @@
+import {parse as parseGedcom} from 'parse-gedcom';
 import {ModelData} from 'topola/model';
 import {describe, expect, it} from 'vitest';
 import {
@@ -15,6 +16,7 @@ import {
   idToIndiMap,
   isBrowserLoadable,
   isImageFile,
+  mapToSource,
   normalizeGedcom,
   resolveFileUrl,
 } from './gedcom_util';
@@ -416,5 +418,54 @@ describe('getExidData()', () => {
   it('keeps the identifier when TYPE is missing or not a URI', () => {
     expect(getExidData(exid('123'))).toEqual(['123']);
     expect(getExidData(exid('123', 'my database'))).toEqual(['123']);
+  });
+});
+
+describe('mapToSource()', () => {
+  it('collects notes, images and files from record and citation', () => {
+    const entries = parseGedcom(
+      [
+        '0 HEAD',
+        '0 @S1@ SOUR',
+        '1 TITL Book',
+        '1 NOTE Record note',
+        '1 OBJE',
+        '2 FILE scan.jpg',
+        '3 FORM jpg',
+        '1 OBJE',
+        '2 FILE doc.pdf',
+        '0 @N1@ NOTE Shared note',
+        '1 CONT second line',
+        '0 @I1@ INDI',
+        '1 BIRT',
+        '2 SOUR @S1@',
+        '3 PAGE 5',
+        '3 NOTE @N1@',
+        '3 DATA',
+        '4 NOTE Data note',
+        '0 TRLR',
+      ].join('\n'),
+    );
+    const other: {[key: string]: any} = {};
+    entries.forEach((e) => {
+      if (e.pointer) other[e.pointer.slice(1, -1)] = e;
+    });
+    const citation = other['I1'].tree[0].tree[0];
+    const source = mapToSource(citation, {indis: {}, fams: {}, other} as any);
+    expect(source.title).toBe('Book');
+    expect(source.notes).toEqual([
+      ['Record note'],
+      ['Shared note', 'second line'],
+      ['Data note'],
+    ]);
+    expect(source.images?.map((i) => i.url)).toEqual(['scan.jpg']);
+    expect(source.files?.map((f) => f.url)).toEqual(['doc.pdf']);
+  });
+
+  it('returns no notes or media when there are none', () => {
+    const entry = {pointer: '', tag: 'SOUR', data: '', tree: []} as any;
+    const source = mapToSource(entry, {indis: {}, fams: {}, other: {}} as any);
+    expect(source.notes).toBeUndefined();
+    expect(source.images).toBeUndefined();
   });
 });

@@ -141,9 +141,10 @@ function imageDetails(
 function sourceDetails(
   sourceReferenceEntries: GedcomEntry[],
   gedcom: GedcomData,
+  images?: Map<string, string>,
 ) {
   const sources = sourceReferenceEntries.map((sourceEntryReference) =>
-    mapToSource(sourceEntryReference, gedcom),
+    mapToSource(sourceEntryReference, gedcom, images),
   );
 
   if (!sources.length) {
@@ -460,6 +461,7 @@ export function Details(props: Props) {
           props.gedcom,
           ['SOUR'],
           sourceDetails,
+          props.images,
         )}
       </div>
     </div>

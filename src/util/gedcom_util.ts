@@ -43,6 +43,21 @@ export interface Source {
   page?: string;
   date?: DateOrRange;
   publicationInfo?: string;
+  notes?: string[][];
+  images?: SourceImage[];
+  files?: SourceFile[];
+}
+
+export interface SourceImage {
+  url: string;
+  filename: string;
+  title?: string;
+}
+
+export interface SourceFile {
+  url: string;
+  filename?: string;
+  titl?: string;
 }
 
 /**
@@ -457,7 +472,8 @@ export function resolveType(entry: GedcomEntry) {
 export function mapToSource(
   sourceEntryReference: GedcomEntry,
   gedcom: GedcomData,
-) {
+  images?: Map<string, string>,
+): Source {
   const sourceEntry = dereference(
     sourceEntryReference,
     gedcom,
@@ -484,12 +500,56 @@ export function mapToSource(
 
   const date = sourceData ? resolveDate(sourceData) : undefined;
 
+  // Notes and media can be attached to the source record, to the citation
+  // or to the citation's DATA.
+  const containers = [sourceEntry, sourceEntryReference];
+  if (sourceEntry === sourceEntryReference) {
+    containers.pop();
+  }
+  const notes = [...containers, ...(sourceData ? [sourceData] : [])]
+    .flatMap((container) =>
+      container.tree.filter((subEntry) => subEntry.tag === 'NOTE'),
+    )
+    .map((note) => dereference(note, gedcom, (gedcom) => gedcom.other))
+    .filter((note) => !!note.data && note.data !== 'Y')
+    .map((note) => getData(note));
+
+  const sourceImages: SourceImage[] = [];
+  const sourceFiles: SourceFile[] = [];
+  containers
+    .flatMap((container) =>
+      container.tree.filter((subEntry) => subEntry.tag === 'OBJE'),
+    )
+    .map((obje) => dereference(obje, gedcom, (gedcom) => gedcom.other))
+    .forEach((objectEntry) => {
+      const title = objectEntry.tree.find((e) => e.tag === 'TITL')?.data;
+      const imageEntry = getImageFileEntry(objectEntry);
+      if (imageEntry) {
+        sourceImages.push({
+          url: resolveFileUrl(imageEntry.data, images),
+          filename: getFileName(imageEntry) || '',
+          title,
+        });
+      }
+      const fileEntry = getNonImageFileEntry(objectEntry);
+      if (fileEntry) {
+        sourceFiles.push({
+          url: resolveFileUrl(fileEntry.data, images),
+          filename: getFileName(fileEntry),
+          titl: title,
+        });
+      }
+    });
+
   return {
     title: title?.data || abbr?.data,
     author: author?.data,
     page: page?.data,
     date: date ? parseGedcomDate(date.data) : undefined,
     publicationInfo: publicationInfo?.data,
+    notes: notes.length ? notes : undefined,
+    images: sourceImages.length ? sourceImages : undefined,
+    files: sourceFiles.length ? sourceFiles : undefined,
   };
 }
 

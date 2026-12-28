@@ -5,6 +5,7 @@ import {
   IconEye,
   IconFolderOpen,
   IconHourglass,
+  IconList,
   IconLogout,
   IconMenu2,
   IconPrinter,
@@ -141,6 +142,12 @@ export function TopBar(props: Props) {
             id="menu.transit"
             defaultMessage="Transit map (experimental)"
           />
+        </Menu.Item>
+        <Menu.Item
+          leftSection={<IconList size={18} />}
+          onClick={() => changeView('list')}
+        >
+          <FormattedMessage id="menu.list" defaultMessage="List of people" />
         </Menu.Item>
       </>
     );

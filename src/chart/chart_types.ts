@@ -20,6 +20,7 @@ export enum ChartType {
   Donatso,
   Fancy,
   Transit,
+  List,
 }
 
 export interface ChartProps {

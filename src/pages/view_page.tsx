@@ -20,6 +20,7 @@ import {useUrlState} from '../hooks/use_url_state';
 import {useWebMcpBridge} from '../hooks/use_webmcp_bridge';
 import {GoogleAuthModal} from '../menu/google_auth_modal';
 import {TopBar} from '../menu/top_bar';
+import {PersonList} from '../person-list';
 import {getGenerationsDown, getGenerationsUp} from '../sidepanel/config/config';
 import {SidePanel} from '../sidepanel/side-panel';
 import {analyticsEvent} from '../util/analytics';
@@ -143,6 +144,15 @@ export function ViewPage() {
     if (!data) {
       return null;
     }
+    if (chartType === ChartType.List) {
+      return (
+        <PersonList
+          data={data.chartData}
+          selectedIndiId={detailIndi || selection.id}
+          onDetailSelection={onDetailSelection}
+        />
+      );
+    }
     if (chartType === ChartType.Donatso) {
       return (
         <DonatsoChart
@@ -206,7 +216,8 @@ export function ViewPage() {
                 onConfigChange={onConfigChange}
                 onExpandAll={
                   chartType !== ChartType.Fancy &&
-                  chartType !== ChartType.Donatso
+                  chartType !== ChartType.Donatso &&
+                  chartType !== ChartType.List
                     ? () => setExpandAllRequest((n) => n + 1)
                     : undefined
                 }
@@ -236,7 +247,9 @@ export function ViewPage() {
       <TopBar
         data={data?.chartData}
         allowAllRelativesChart={sourceSpec?.source !== DataSourceEnum.WIKITREE}
-        allowPrintAndDownload={chartType !== ChartType.Donatso}
+        allowPrintAndDownload={
+          chartType !== ChartType.Donatso && chartType !== ChartType.List
+        }
         showingChart={
           state === AppState.SHOWING_CHART || state === AppState.LOADING_MORE
         }

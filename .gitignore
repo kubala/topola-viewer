@@ -8,3 +8,5 @@ test-results/
 .vscode
 .env
 playwright.local.config.ts
+public/export.gdz
+test_data/*

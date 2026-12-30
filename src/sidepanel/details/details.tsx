@@ -16,11 +16,11 @@ import {
 import {Config, Ids} from '../config/config';
 import {AdditionalFiles, FileEntry} from './additional-files';
 import {ALL_SUPPORTED_EVENT_TYPES, Events} from './events';
+import {ImageGallery} from './image-gallery';
 import {ImmediateFamily} from './immediate-family';
 import {MultilineText} from './multiline-text';
 import {Sources} from './sources';
 import {TranslatedTag} from './translated-tag';
-import {WrappedImage} from './wrapped-image';
 
 const EXCLUDED_TAGS = [
   ...ALL_SUPPORTED_EVENT_TYPES,
@@ -112,28 +112,29 @@ function attributeDetails(entry: GedcomEntry) {
 }
 
 function imageDetails(
-  objectEntryReference: GedcomEntry,
+  objectEntryReferences: GedcomEntry[],
   gedcom: GedcomData,
   images?: Map<string, string>,
 ) {
-  const imageEntry = dereference(
-    objectEntryReference,
-    gedcom,
-    (gedcom) => gedcom.other,
-  );
-
-  const imageFileEntry = getImageFileEntry(imageEntry);
-
-  if (!imageFileEntry || !hasData(imageEntry)) {
+  const gallery = flatMap(objectEntryReferences, (reference) => {
+    const imageEntry = dereference(reference, gedcom, (gedcom) => gedcom.other);
+    const imageFileEntry = getImageFileEntry(imageEntry);
+    if (!imageFileEntry || !hasData(imageEntry)) {
+      return [];
+    }
+    return [
+      {
+        url: resolveFileUrl(imageFileEntry.data, images),
+        filename: getFileName(imageFileEntry) || '',
+      },
+    ];
+  });
+  if (!gallery.length) {
     return null;
   }
-
   return (
     <div className="person-image">
-      <WrappedImage
-        url={resolveFileUrl(imageFileEntry.data, images)}
-        filename={getFileName(imageFileEntry) || ''}
-      />
+      <ImageGallery images={gallery} />
     </div>
   );
 }
@@ -421,7 +422,7 @@ export function Details(props: Props) {
           ['NAME'],
           nameDetails,
         )}
-        {getSectionForEachMatchingEntry(
+        {combineAllMatchingEntriesIntoSingleSection(
           entries,
           props.gedcom,
           ['OBJE'],

@@ -10,6 +10,7 @@
     "@fontsource/montserrat": "^5.3.1",
     "@fontsource/open-sans": "^5.3.1",
     "@fontsource/roboto": "^5.3.1",
+    "@mantine/carousel": "^7.17.8",
     "@mantine/core": "^7.17.8",
     "@mantine/hooks": "^7.17.8",
     "@tabler/icons-react": "^3.46.0",
@@ -24,6 +25,7 @@
     "d3-zoom": "^3.0.0",
     "debounce": "^2.2.0",
     "detect-browser": "^5.2.0",
+    "embla-carousel-react": "^8.6.0",
     "family-chart": "^0.9.0",
     "fflate": "^0.8.3",
     "file-saver": "^2.0.5",
@@ -48,7 +50,8 @@
     "topola": "^4.4.1",
     "turbocommons-ts": "^3.8.0",
     "unified": "^11.0.5",
-    "wikitree-js": "^0.5.0"
+    "wikitree-js": "^0.5.0",
+    "yet-another-react-lightbox": "3.33.3"
   },
   "devDependencies": {
     "@babel/plugin-proposal-private-property-in-object": "^7.21.11",
@@ -88,6 +91,8 @@
     "vitest": "^4.1.12"
   },
   "scripts": {
+    "export-gdz": "python3 scripts/package_gdz.py --from-dir data --if-missing -o public/export.gdz",
+    "prestart": "npm run export-gdz",
     "start": "vite",
     "build": "tsc && vite build",
     "postbuild": "node -e \"require('node:fs').rmSync('dist/README.md', { force: true })\"",

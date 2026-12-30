@@ -1,4 +1,4 @@
-import {Alert, Card, Modal, Skeleton, Text} from '@mantine/core';
+import {Alert, Card, Skeleton, Text} from '@mantine/core';
 import {IconAlertCircle, IconPhotoFilled} from '@tabler/icons-react';
 import {SyntheticEvent, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
@@ -8,10 +8,11 @@ interface Props {
   url: string;
   filename: string;
   title?: string;
+  /** Called when the thumbnail is clicked, to show the image enlarged. */
+  onOpen?: () => void;
 }
 
 export function WrappedImage(props: Props) {
-  const [imageOpen, setImageOpen] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [imageSrc, setImageSrc] = useState('');
@@ -72,7 +73,7 @@ export function WrappedImage(props: Props) {
     <>
       <img
         className={imageLoaded ? 'loaded-image-thumbnail' : 'hidden-image'}
-        onClick={() => setImageOpen(true)}
+        onClick={props.onOpen}
         onLoad={() => {
           setImageLoaded(true);
           setImageSrc(props.url);
@@ -108,65 +109,6 @@ export function WrappedImage(props: Props) {
           style={{maxWidth: 290, margin: '8px auto'}}
         />
       )}
-      <Modal
-        opened={imageOpen}
-        onClose={() => setImageOpen(false)}
-        title={props.title}
-        size="xl"
-        centered={false}
-        styles={{
-          content: {
-            backgroundColor: 'transparent',
-            boxShadow: 'none',
-            color: '#ffffff',
-          },
-          header: {
-            backgroundColor: 'transparent',
-            color: '#ffffff',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.15)',
-          },
-          title: {
-            fontSize: '20px',
-            fontWeight: 700,
-            color: '#ffffff',
-          },
-          close: {
-            color: '#db2828',
-          },
-        }}
-      >
-        <div
-          style={{
-            display: 'table',
-            margin: '0 auto',
-          }}
-        >
-          <img
-            className="modal-image"
-            src={props.url}
-            alt={props.title || props.filename}
-            style={{
-              maxWidth: '100%',
-              maxHeight: '75vh',
-              objectFit: 'contain',
-              display: 'block',
-            }}
-          />
-          <div
-            style={{
-              backgroundColor: '#e8e8e8',
-              color: 'rgba(0, 0, 0, 0.6)',
-              fontWeight: 700,
-              fontSize: '12px',
-              padding: '7px 14px',
-              borderRadius: '0 0 4px 4px',
-              width: '100%',
-            }}
-          >
-            {props.filename}
-          </div>
-        </div>
-      </Modal>
     </>
   );
 }

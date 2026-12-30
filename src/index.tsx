@@ -5,6 +5,7 @@ import '@fontsource/lato/700.css';
 import '@fontsource/montserrat/400-italic.css';
 import '@fontsource/montserrat/400.css';
 import '@fontsource/montserrat/700.css';
+import '@mantine/carousel/styles.css';
 import {createTheme, MantineProvider} from '@mantine/core';
 import '@mantine/core/styles.css';
 import 'canvas-toBlob';

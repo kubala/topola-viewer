@@ -9,15 +9,11 @@ import {useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {Source} from '../../util/gedcom_util';
 import {AdditionalFiles, FileEntry} from './additional-files';
+import {Image, ImageGallery} from './image-gallery';
 import {MultilineText} from './multiline-text';
 import {Sources} from './sources';
-import {WrappedImage} from './wrapped-image';
 
-export interface Image {
-  url: string;
-  filename: string;
-  title?: string;
-}
+export type {Image};
 
 interface Props {
   images?: Image[];
@@ -28,18 +24,7 @@ interface Props {
 }
 
 function eventImages(images: Image[] | undefined) {
-  return (
-    !!images &&
-    images.map((image, index) => (
-      <div key={index} style={{marginBottom: 8}}>
-        <WrappedImage
-          url={image.url}
-          filename={image.filename}
-          title={image.title}
-        />
-      </div>
-    ))
-  );
+  return !!images && <ImageGallery images={images} />;
 }
 
 function eventNotes(notes: string[][] | undefined) {

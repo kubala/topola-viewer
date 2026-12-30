@@ -1,10 +1,33 @@
 import {Tabs} from '@mantine/core';
 import {IconArrowLeft, IconArrowRight} from '@tabler/icons-react';
+import {useCallback, useEffect, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {TopolaData} from '../util/gedcom_util';
 import {Config, ConfigPanel} from './config/config';
 import {CollapsedDetails} from './details/collapsed-details';
 import {Details} from './details/details';
+
+const MIN_WIDTH = 280;
+const DEFAULT_WIDTH = 350;
+const STORAGE_KEY = 'sidePanelWidth';
+
+function maxWidth() {
+  return Math.max(MIN_WIDTH, Math.floor(window.innerWidth * 0.7));
+}
+
+function clampWidth(width: number) {
+  return Math.min(maxWidth(), Math.max(MIN_WIDTH, width));
+}
+
+function loadWidth() {
+  try {
+    const stored = Number(localStorage.getItem(STORAGE_KEY));
+    if (stored) return clampWidth(stored);
+  } catch {
+    // Ignore storage errors.
+  }
+  return DEFAULT_WIDTH;
+}
 
 interface SidePanelProps {
   data: TopolaData;
@@ -28,9 +51,44 @@ export function SidePanel({
   onToggle,
 }: SidePanelProps) {
   const intl = useIntl();
+  const [width, setWidth] = useState(loadWidth);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--sidebar-width', `${width}px`);
+    try {
+      localStorage.setItem(STORAGE_KEY, String(width));
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [width]);
+
+  const onResizeStart = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    const onMove = (ev: PointerEvent) =>
+      setWidth(clampWidth(window.innerWidth - ev.clientX));
+    const onUp = () => {
+      handle.removeEventListener('pointermove', onMove);
+      handle.removeEventListener('pointerup', onUp);
+      handle.removeEventListener('pointercancel', onUp);
+    };
+    handle.addEventListener('pointermove', onMove);
+    handle.addEventListener('pointerup', onUp);
+    handle.addEventListener('pointercancel', onUp);
+  }, []);
 
   return (
     <div id="sidebar" className={expanded ? 'wide' : 'very thin'}>
+      {expanded ? (
+        <div
+          id="sideResizer"
+          role="separator"
+          aria-orientation="vertical"
+          onPointerDown={onResizeStart}
+          onDoubleClick={() => setWidth(DEFAULT_WIDTH)}
+        />
+      ) : null}
       {expanded ? (
         <Tabs id="sideTabs" defaultValue="info" variant="outline" radius={4}>
           <Tabs.List style={{paddingLeft: 60, height: 43}}>

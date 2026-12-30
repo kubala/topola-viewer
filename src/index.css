@@ -434,7 +434,7 @@ div.zoom {
 }
 
 #content #sidebar.wide ~ .pusher {
-  width: calc(100% - 350px);
+  width: calc(100% - var(--sidebar-width, 350px));
   transform: none;
 }
 
@@ -455,7 +455,22 @@ div.zoom {
 }
 
 #sidebar.wide {
-  width: 350px;
+  width: var(--sidebar-width, 350px);
+}
+
+#sideResizer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 20;
+  touch-action: none;
+}
+
+#sideResizer:hover {
+  background-color: rgba(0, 0, 0, 0.12);
 }
 
 #sidebar.very.thin {
@@ -524,6 +539,10 @@ div.zoom {
 @media (max-width: 767px) {
   #sidebar {
     background-color: #fff;
+  }
+
+  #sideResizer {
+    display: none;
   }
 
   #sidebar.wide {

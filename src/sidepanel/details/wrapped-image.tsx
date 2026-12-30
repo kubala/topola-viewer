@@ -25,7 +25,7 @@ export function WrappedImage(props: Props) {
         radius={4}
         style={{
           width: '100%',
-          maxWidth: '290px',
+          maxWidth: '100%',
           margin: '0 auto',
           textAlign: 'center',
           backgroundColor: '#f9f9f9',
@@ -106,7 +106,7 @@ export function WrappedImage(props: Props) {
               defaultMessage="Failed to load image file"
             />
           }
-          style={{maxWidth: 290, margin: '8px auto'}}
+          style={{maxWidth: '100%', margin: '8px auto'}}
         />
       )}
     </>

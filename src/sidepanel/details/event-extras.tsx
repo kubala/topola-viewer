@@ -172,7 +172,7 @@ export function EventExtras(props: Props) {
           style={{
             wordBreak: 'normal',
             overflowWrap: 'anywhere',
-            maxWidth: 289,
+            maxWidth: '100%',
             paddingTop: 10,
           }}
         >

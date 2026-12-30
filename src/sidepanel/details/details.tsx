@@ -19,6 +19,7 @@ import {ALL_SUPPORTED_EVENT_TYPES, Events} from './events';
 import {ImageGallery} from './image-gallery';
 import {ImmediateFamily} from './immediate-family';
 import {MultilineText} from './multiline-text';
+import {Occupation} from './occupation';
 import {Sources} from './sources';
 import {TranslatedTag} from './translated-tag';
 
@@ -31,6 +32,7 @@ const EXCLUDED_TAGS = [
   'NOTE',
   'SOUR',
   'FACT',
+  'OCCU',
 ];
 
 function dataDetails(entry: GedcomEntry) {
@@ -430,6 +432,7 @@ export function Details(props: Props) {
           props.images,
         )}
         <ImmediateFamily gedcom={props.gedcom} indi={props.indi} />
+        <Occupation entries={entries} />
         <Events
           gedcom={props.gedcom}
           entries={entries}

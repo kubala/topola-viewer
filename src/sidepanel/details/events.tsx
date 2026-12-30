@@ -71,7 +71,6 @@ const INDI_EVENT_TAGS = [
   'IMMI',
   'NATU',
   'ORDN',
-  'OCCU',
   'PROP',
   'RESI',
   'RETI',

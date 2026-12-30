@@ -1,7 +1,7 @@
 import {Text} from '@mantine/core';
 import flatMap from 'array.prototype.flatmap';
 import {GedcomEntry} from 'parse-gedcom';
-import {IntlShape, useIntl} from 'react-intl';
+import {FormattedMessage, IntlShape, useIntl} from 'react-intl';
 import {parseGedcomDate} from 'topola/gedcom';
 import {DateOrRange} from 'topola/model';
 import {calcAge} from '../../util/age_util';
@@ -14,6 +14,7 @@ import {
   getImageFileEntry,
   getNonImageFileEntry,
   mapToSource,
+  pointerToId,
   resolveDate,
   resolveFileUrl,
   resolveType,
@@ -41,7 +42,9 @@ interface EventData {
   type?: string;
   date?: DateOrRange;
   age?: string;
+  gedcomDate?: string;
   personLink?: GedcomEntry;
+  relation?: string;
   place?: string[];
   placeCoords?: Coordinates;
   images?: Image[];
@@ -164,28 +167,6 @@ function getSpouse(indi: string, familyEntry: GedcomEntry, gedcom: GedcomData) {
   return dereference(spouseReference, gedcom, (gedcom) => gedcom.indis);
 }
 
-function getAge(
-  eventEntry: GedcomEntry,
-  indi: string,
-  gedcom: GedcomData,
-  intl: IntlShape,
-): string | undefined {
-  if (!DEATH_EVENT_TAGS.includes(eventEntry.tag)) {
-    return undefined;
-  }
-  const deathDate = resolveDate(eventEntry);
-
-  const birthDate = gedcom.indis[indi].tree
-    .filter((indiSubEntry) => BIRTH_EVENT_TAGS.includes(indiSubEntry.tag))
-    .map((birthEvent) => resolveDate(birthEvent))
-    .find((topolaDate) => topolaDate);
-
-  if (!birthDate || !deathDate) {
-    return undefined;
-  }
-  return calcAge(birthDate?.data, deathDate?.data, intl);
-}
-
 function eventPlace(entry: GedcomEntry) {
   const place = entry.tree.find((subEntry) => subEntry.tag === 'PLAC');
   return place?.data ? getData(place) : undefined;
@@ -306,8 +287,8 @@ function toIndiEvent(
     {
       tag: entry.tag,
       date: date ? parseGedcomDate(date.data) : undefined,
+      gedcomDate: date?.data,
       type: resolveType(entry),
-      age: getAge(entry, indi, gedcom, intl),
       place: eventPlace(entry),
       placeCoords: eventPlaceCoords(entry),
       images: eventImages(entry, gedcom, images),
@@ -333,6 +314,7 @@ function toFamilyEvents(
     return {
       tag: familyEvent.tag,
       date: date ? parseGedcomDate(date.data) : undefined,
+      gedcomDate: date?.data,
       type: resolveType(familyEvent),
       personLink: getSpouse(indi, family, gedcom),
       place: eventPlace(familyEvent),
@@ -344,6 +326,116 @@ function toFamilyEvents(
       indi: indi,
     };
   });
+}
+
+const RELATION_MESSAGES: {[key: string]: {id: string; text: string}} = {
+  father: {id: 'family.father', text: 'Father'},
+  mother: {id: 'family.mother', text: 'Mother'},
+  husband: {id: 'family.husband', text: 'Husband'},
+  wife: {id: 'family.wife', text: 'Wife'},
+  child: {id: 'family.child', text: 'Child'},
+};
+
+function Relation(props: {relation: string}) {
+  const message = RELATION_MESSAGES[props.relation];
+  return (
+    <>
+      <FormattedMessage id={message.id} defaultMessage={message.text} />
+      {': '}
+    </>
+  );
+}
+
+/** Returns birth and death events of parents, spouses and children. */
+function getImmediateFamilyEvents(
+  gedcom: GedcomData,
+  indi: string,
+  intl: IntlShape,
+  images?: Map<string, string>,
+): EventData[] {
+  const person = gedcom.indis[indi];
+  if (!person) {
+    return [];
+  }
+  const relatives: {id: string; relation: string}[] = [];
+  const addMembers = (
+    famId: string,
+    roles: {[tag: string]: string},
+    exceptSelf: boolean,
+  ) => {
+    const family = gedcom.fams[famId];
+    if (!family || family.tag !== 'FAM') {
+      return;
+    }
+    family.tree.forEach((sub) => {
+      const relation = roles[sub.tag];
+      const id = pointerToId(sub.data);
+      if (relation && gedcom.indis[id] && !(exceptSelf && id === indi)) {
+        relatives.push({id, relation});
+      }
+    });
+  };
+  person.tree.forEach((sub) => {
+    if (sub.tag === 'FAMC') {
+      addMembers(pointerToId(sub.data), {HUSB: 'father', WIFE: 'mother'}, true);
+    } else if (sub.tag === 'FAMS') {
+      addMembers(
+        pointerToId(sub.data),
+        {HUSB: 'husband', WIFE: 'wife', CHIL: 'child'},
+        true,
+      );
+    }
+  });
+
+  const lifeDate = (tags: string[]) =>
+    person.tree
+      .filter((entry) => tags.includes(entry.tag))
+      .map((entry) => resolveDate(entry))
+      .flatMap((date) => (date ? [parseGedcomDate(date.data)] : []))[0];
+  const birthDate = lifeDate(BIRTH_EVENT_TAGS);
+  const deathDate = lifeDate(DEATH_EVENT_TAGS);
+  const isInLifetime = (date: DateOrRange) =>
+    (!birthDate || compareDates(date, birthDate) >= 0) &&
+    (!deathDate || compareDates(date, deathDate) <= 0);
+
+  const seen = new Set<string>();
+  const result: EventData[] = [];
+  relatives.forEach(({id, relation}) => {
+    if (seen.has(id)) {
+      return;
+    }
+    seen.add(id);
+    const relative = gedcom.indis[id];
+    relative.tree
+      .filter((entry) => ['BIRT', 'DEAT'].includes(entry.tag))
+      .forEach((entry) => {
+        const event = toIndiEvent(entry, gedcom, id, intl, images)[0];
+        if (!event.date || !isInLifetime(event.date)) {
+          return;
+        }
+        result.push({...event, personLink: relative, relation});
+      });
+  });
+  return result.sort((a, b) => compareDates(a.date, b.date));
+}
+
+/**
+ * Inserts the dated events of relatives into the person's own events so that
+ * they appear in chronological order, leaving the own events' order intact.
+ */
+function mergeEvents(own: EventData[], relatives: EventData[]): EventData[] {
+  const result = [...own];
+  relatives.forEach((relEvent) => {
+    const index = result.findIndex(
+      (e) => e.date && compareDates(e.date, relEvent.date) > 0,
+    );
+    if (index === -1) {
+      result.push(relEvent);
+    } else {
+      result.splice(index, 0, relEvent);
+    }
+  });
+  return result;
 }
 
 function Event(props: {event: EventData}) {
@@ -364,7 +456,12 @@ function Event(props: {event: EventData}) {
           </div>
         )}
         {!!props.event.personLink && (
-          <PersonLink person={props.event.personLink} />
+          <div>
+            {!!props.event.relation && (
+              <Relation relation={props.event.relation} />
+            )}
+            <PersonLink person={props.event.personLink} />
+          </div>
         )}
         {!!props.event.place && (
           <div
@@ -402,7 +499,7 @@ function Event(props: {event: EventData}) {
 export function Events(props: Props) {
   const intl = useIntl();
 
-  const events = flatMap(SORTED_EVENT_TYPE_GROUPS, (eventTypeGroup) =>
+  const ownEvents = flatMap(SORTED_EVENT_TYPE_GROUPS, (eventTypeGroup) =>
     props.entries
       .filter((entry) => eventTypeGroup.includes(entry.tag))
       .map((eventEntry) =>
@@ -411,6 +508,22 @@ export function Events(props: Props) {
       .flatMap((events) => events)
       .sort((event1, event2) => compareDates(event1.date, event2.date)),
   );
+  const events = mergeEvents(
+    ownEvents,
+    getImmediateFamilyEvents(props.gedcom, props.indi, intl, props.images),
+  );
+  const birthDate = props.gedcom.indis[props.indi]?.tree
+    .filter((entry) => BIRTH_EVENT_TAGS.includes(entry.tag))
+    .map((entry) => resolveDate(entry))
+    .find((date) => !!date);
+  if (birthDate) {
+    events.forEach((event) => {
+      // The person's own birth would always be age 0.
+      if (event.gedcomDate && !(event.tag === 'BIRT' && !event.relation)) {
+        event.age = calcAge(birthDate.data, event.gedcomDate, intl);
+      }
+    });
+  }
   if (events.length) {
     return (
       <>

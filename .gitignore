@@ -10,3 +10,5 @@ test-results/
 playwright.local.config.ts
 public/export.gdz
 test_data/*
+data/
+scripts/refresh_token.txt

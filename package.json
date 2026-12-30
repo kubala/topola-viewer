@@ -91,7 +91,7 @@
     "vitest": "^4.1.12"
   },
   "scripts": {
-    "export-gdz": "python3 scripts/package_gdz.py --from-dir data --if-missing -o public/export.gdz",
+    "export-gdz": "python3 scripts/export_gdz.py",
     "prestart": "npm run export-gdz",
     "start": "vite",
     "build": "tsc && vite build",

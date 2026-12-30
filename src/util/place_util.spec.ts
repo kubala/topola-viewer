@@ -1,5 +1,11 @@
 import {describe, expect, it} from 'vitest';
-import {PlaceDisplay, shortenPlace} from './place_util';
+import {
+  getPlaceCoordinates,
+  googleMapsUrl,
+  parseGedcomCoordinate,
+  PlaceDisplay,
+  shortenPlace,
+} from './place_util';
 
 const LONG = 'Cyclone, Keating Township, McKean, Pennsylvania, United States';
 
@@ -46,5 +52,51 @@ describe('shortenPlace', () => {
   it('is idempotent — applying SHORT twice with same count gives same result', () => {
     const once = shortenPlace(LONG, PlaceDisplay.SHORT, 2);
     expect(shortenPlace(once, PlaceDisplay.SHORT, 2)).toBe(once);
+  });
+});
+
+describe('parseGedcomCoordinate', () => {
+  it('parses hemispheres', () => {
+    expect(parseGedcomCoordinate('N51.5', 'N', 'S')).toBe(51.5);
+    expect(parseGedcomCoordinate('S51.5', 'N', 'S')).toBe(-51.5);
+    expect(parseGedcomCoordinate('E19.79', 'E', 'W')).toBe(19.79);
+    expect(parseGedcomCoordinate('W19.79', 'E', 'W')).toBe(-19.79);
+  });
+  it('rejects malformed input', () => {
+    expect(parseGedcomCoordinate(undefined, 'N', 'S')).toBeUndefined();
+    expect(parseGedcomCoordinate('51.5', 'N', 'S')).toBeUndefined();
+    expect(parseGedcomCoordinate('Nabc', 'N', 'S')).toBeUndefined();
+    expect(parseGedcomCoordinate('E10', 'N', 'S')).toBeUndefined();
+  });
+});
+
+describe('getPlaceCoordinates', () => {
+  const entry = (tree: any[]) => ({tag: 'PLAC', data: 'X', tree}) as any;
+  it('reads MAP coordinates', () => {
+    const place = entry([
+      {
+        tag: 'MAP',
+        data: '',
+        tree: [
+          {tag: 'LATI', data: 'N51.742099', tree: []},
+          {tag: 'LONG', data: 'E19.796532', tree: []},
+        ],
+      },
+    ]);
+    const coords = getPlaceCoordinates(place)!;
+    expect(coords).toEqual({lat: 51.742099, lng: 19.796532});
+    expect(googleMapsUrl(coords)).toBe(
+      'https://www.google.com/maps/search/?api=1&query=51.742099,19.796532',
+    );
+  });
+  it('returns undefined without MAP or with partial data', () => {
+    expect(getPlaceCoordinates(entry([]))).toBeUndefined();
+    expect(
+      getPlaceCoordinates(
+        entry([
+          {tag: 'MAP', data: '', tree: [{tag: 'LATI', data: 'N1', tree: []}]},
+        ]),
+      ),
+    ).toBeUndefined();
   });
 });

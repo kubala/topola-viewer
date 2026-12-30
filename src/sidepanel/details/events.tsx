@@ -19,6 +19,11 @@ import {
   resolveType,
   Source,
 } from '../../util/gedcom_util';
+import {
+  Coordinates,
+  getPlaceCoordinates,
+  googleMapsUrl,
+} from '../../util/place_util';
 import {FileEntry} from './additional-files';
 import {EventExtras, Image} from './event-extras';
 import {PersonLink} from './person-link';
@@ -38,6 +43,7 @@ interface EventData {
   age?: string;
   personLink?: GedcomEntry;
   place?: string[];
+  placeCoords?: Coordinates;
   images?: Image[];
   files?: FileEntry[];
   notes?: string[][];
@@ -186,6 +192,11 @@ function eventPlace(entry: GedcomEntry) {
   return place?.data ? getData(place) : undefined;
 }
 
+function eventPlaceCoords(entry: GedcomEntry): Coordinates | undefined {
+  const place = entry.tree.find((subEntry) => subEntry.tag === 'PLAC');
+  return place ? getPlaceCoordinates(place) : undefined;
+}
+
 function eventImages(
   entry: GedcomEntry,
   gedcom: GedcomData,
@@ -299,6 +310,7 @@ function toIndiEvent(
       type: resolveType(entry),
       age: getAge(entry, indi, gedcom, intl),
       place: eventPlace(entry),
+      placeCoords: eventPlaceCoords(entry),
       images: eventImages(entry, gedcom, images),
       files: eventFiles(entry, gedcom, images),
       notes: eventNotes(entry, gedcom),
@@ -325,6 +337,7 @@ function toFamilyEvents(
       type: resolveType(familyEvent),
       personLink: getSpouse(indi, family, gedcom),
       place: eventPlace(familyEvent),
+      placeCoords: eventPlaceCoords(familyEvent),
       images: eventImages(familyEvent, gedcom, images),
       files: eventFiles(familyEvent, gedcom, images),
       notes: eventNotes(familyEvent, gedcom),
@@ -362,7 +375,17 @@ function Event(props: {event: EventData}) {
               color: 'rgba(0, 0, 0, 0.87)',
             }}
           >
-            {props.event.place}
+            {props.event.placeCoords ? (
+              <a
+                href={googleMapsUrl(props.event.placeCoords)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {props.event.place}
+              </a>
+            ) : (
+              props.event.place
+            )}
           </div>
         )}
         <EventExtras

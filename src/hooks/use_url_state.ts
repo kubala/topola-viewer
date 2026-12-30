@@ -133,8 +133,24 @@ export function useUrlState() {
     [getBaseLocation, updateUrl],
   );
 
+  /** Remembers the root of a chart that the selection does not reorder. */
+  const onLockedRootChange = useCallback(
+    (root?: IndiInfo) => {
+      updateUrl(
+        {
+          root: root?.id,
+          rootGen: root ? String(root.generation) : undefined,
+        },
+        {replace: true},
+      );
+    },
+    [updateUrl],
+  );
+
   return {
     args,
+    lockedRoot: args.lockedRoot,
+    onLockedRootChange,
     chartType: args.chartType,
     standalone: args.standalone,
     showWikiTreeMenus: args.showWikiTreeMenus,

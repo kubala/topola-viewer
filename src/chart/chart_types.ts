@@ -48,6 +48,10 @@ export interface ChartProps {
   expandAllRequest?: number;
   /** What selecting a person does to the hourglass chart. */
   selectionBehavior?: SelectionBehavior;
+  /** The person a chart that the selection does not reorder is built around. */
+  lockedRoot?: IndiInfo;
+  /** Reports the person above, so that it survives a reload. */
+  onLockedRootChange?: (root?: IndiInfo) => void;
   /** Called once after the initial layout and SVG render completes. */
   onFirstRender?: () => void;
 }

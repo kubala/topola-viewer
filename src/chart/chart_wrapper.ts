@@ -692,12 +692,27 @@ export class ChartWrapper {
         this.lockedForType !== props.chartType ||
         (selectedChanged && !this.layoutShows(props.selection.id));
       if (rootInvalid) {
-        this.lockedRoot = {
-          id: props.selection.id,
-          generation: props.selection.generation,
-        };
+        // After a reload the root comes from the URL, not the selection.
+        const saved = props.lockedRoot;
+        const restore =
+          !this.lockedForData &&
+          saved &&
+          props.data.indis.some((indi) => indi.id === saved.id);
+        this.lockedRoot = restore
+          ? saved
+          : {
+              id: props.selection.id,
+              generation: props.selection.generation,
+            };
         rerooted = true;
       }
+    }
+    const root = locked ? this.lockedRoot : undefined;
+    if (
+      root?.id !== props.lockedRoot?.id ||
+      root?.generation !== props.lockedRoot?.generation
+    ) {
+      props.onLockedRootChange?.(root);
     }
     this.lockedForData = props.data;
     this.lockedForType = props.chartType;

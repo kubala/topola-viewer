@@ -23,6 +23,8 @@ export type DataSourceSpec =
 export interface Arguments {
   sourceSpec?: DataSourceSpec;
   selection?: IndiInfo;
+  /** Root of the hourglass chart when selecting does not reorder it. */
+  lockedRoot?: IndiInfo;
   detail?: string;
   chartType: ChartType;
   standalone: boolean;
@@ -169,6 +171,12 @@ export function getArguments(
     ? {id: indi, generation: !isNaN(parsedGen) ? parsedGen : 0}
     : undefined;
 
+  const root = getParam('root');
+  const parsedRootGen = Number(getParam('rootGen'));
+  const lockedRoot = root
+    ? {id: root, generation: !isNaN(parsedRootGen) ? parsedRootGen : 0}
+    : undefined;
+
   const detail = getParam('detail');
 
   /**
@@ -194,6 +202,7 @@ export function getArguments(
   return {
     sourceSpec,
     selection,
+    lockedRoot,
     detail,
     // Hourglass is the default view.
     chartType: chartTypes.get(view) || ChartType.Hourglass,

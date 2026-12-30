@@ -164,3 +164,16 @@ test.describe('Selection behavior', () => {
     });
   });
 });
+
+test('keeps the dimmed tree after a reload', async ({context, page}) => {
+  await setupGedcomRoute(context);
+  await page.goto(`${URL}&sb=d`);
+  const chart = page.getByTestId('chart');
+  await chart.getByText('Marie').click({force: true});
+  await expect(page).toHaveURL(/indi=I4/);
+  await page.reload();
+  for (const name of ['Radobod', 'Asim', 'Marie', 'Gandalf']) {
+    await expect(chart).toContainText(name);
+  }
+  await expect(chart.locator('.focus-dim').first()).toBeVisible();
+});

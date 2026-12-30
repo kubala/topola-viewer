@@ -57,6 +57,8 @@ export function ViewPage() {
     onDetailSelection,
     onToggleSidePanel,
     onConfigChange,
+    lockedRoot,
+    onLockedRootChange,
   } = useUrlState();
 
   const {
@@ -184,6 +186,8 @@ export function ViewPage() {
         generationsDown={getGenerationsDown(config)}
         expandAllRequest={expandAllRequest}
         selectionBehavior={config.selectionBehavior}
+        lockedRoot={lockedRoot}
+        onLockedRootChange={onLockedRootChange}
         onFirstRender={() => setLoadingStatus('')}
       />
     );

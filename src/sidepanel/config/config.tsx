@@ -36,6 +36,18 @@ export enum Titles {
   SHOW,
 }
 
+/**
+ * What happens to the hourglass chart when another person is selected.
+ * REORDER: the chart is rebuilt around the selected person.
+ * DIM: the chart stays, the branches unrelated to the selected person fade.
+ * LOCK: the chart stays as it is.
+ */
+export enum SelectionBehavior {
+  REORDER,
+  DIM,
+  LOCK,
+}
+
 /** Whether to show all generations above/below the selected person. */
 export enum GenerationLimit {
   ALL,
@@ -150,6 +162,7 @@ export interface Config {
   generationsUpCount: number;
   generationsDown: GenerationLimit;
   generationsDownCount: number;
+  selectionBehavior: SelectionBehavior;
 }
 
 export const DEFALUT_CONFIG: Config = {
@@ -166,6 +179,7 @@ export const DEFALUT_CONFIG: Config = {
   generationsUpCount: DEFAULT_GENERATION_LIMIT_COUNT,
   generationsDown: GenerationLimit.ALL,
   generationsDownCount: DEFAULT_GENERATION_LIMIT_COUNT,
+  selectionBehavior: SelectionBehavior.REORDER,
 };
 
 const COLOR_ARG = new Map<string, ChartColors>([
@@ -220,6 +234,16 @@ const TITLES_ARG = new Map<string, Titles>([
 const TITLES_ARG_INVERSE = new Map<Titles, string>();
 TITLES_ARG.forEach((v, k) => TITLES_ARG_INVERSE.set(v, k));
 
+const SELECTION_BEHAVIOR_ARG = new Map<string, SelectionBehavior>([
+  ['r', SelectionBehavior.REORDER],
+  ['d', SelectionBehavior.DIM],
+  ['l', SelectionBehavior.LOCK],
+]);
+const SELECTION_BEHAVIOR_ARG_INVERSE = new Map<SelectionBehavior, string>();
+SELECTION_BEHAVIOR_ARG.forEach((v, k) =>
+  SELECTION_BEHAVIOR_ARG_INVERSE.set(v, k),
+);
+
 function parseGenerationCount(value: string | undefined): number | undefined {
   const count = parseInt(value ?? '', 10);
   return count >= 0 && count <= MAX_GENERATION_LIMIT_COUNT ? count : undefined;
@@ -259,6 +283,9 @@ export function argsToConfig(args: ParsedQuery<unknown>): Config {
         : DEFALUT_CONFIG.generationsDown,
     generationsDownCount:
       generationsDown ?? DEFALUT_CONFIG.generationsDownCount,
+    selectionBehavior:
+      SELECTION_BEHAVIOR_ARG.get(getParam('sb') ?? '') ??
+      DEFALUT_CONFIG.selectionBehavior,
   };
 }
 
@@ -306,6 +333,10 @@ export function configToArgs(config: Config): ParsedQuery {
   result.gd =
     config.generationsDown === GenerationLimit.LIMITED
       ? String(config.generationsDownCount)
+      : null;
+  result.sb =
+    config.selectionBehavior !== DEFALUT_CONFIG.selectionBehavior
+      ? (SELECTION_BEHAVIOR_ARG_INVERSE.get(config.selectionBehavior) ?? null)
       : null;
   return result;
 }
@@ -404,6 +435,8 @@ export function ConfigPanel(props: {
   onChange: (patch: Partial<Config>) => void;
   /** Expands all the branches collapsed with the chart's [-] buttons. */
   onExpandAll?: () => void;
+  /** Whether the chart supports choosing what a selection does to it. */
+  showSelectionBehavior?: boolean;
 }) {
   return (
     <form className="details" onSubmit={(e) => e.preventDefault()}>
@@ -782,6 +815,71 @@ export function ConfigPanel(props: {
             props.onChange({generationsDown, generationsDownCount})
           }
         />
+
+        {props.showSelectionBehavior && (
+          <div className="item" style={{padding: '0 15px 0 25px'}}>
+            <Text
+              className="sub-header"
+              size="xs"
+              fw={700}
+              tt="uppercase"
+              mb={4}
+            >
+              <FormattedMessage
+                id="config.selection_behavior"
+                defaultMessage="When a person is selected"
+              />
+            </Text>
+            <Radio.Group
+              value={
+                props.config.selectionBehavior === SelectionBehavior.DIM
+                  ? 'dim'
+                  : props.config.selectionBehavior === SelectionBehavior.LOCK
+                    ? 'lock'
+                    : 'reorder'
+              }
+              onChange={(val) => {
+                const selectionBehavior =
+                  val === 'dim'
+                    ? SelectionBehavior.DIM
+                    : val === 'lock'
+                      ? SelectionBehavior.LOCK
+                      : SelectionBehavior.REORDER;
+                props.onChange({selectionBehavior});
+              }}
+            >
+              <Stack gap={4}>
+                <Radio
+                  value="reorder"
+                  label={
+                    <FormattedMessage
+                      id="config.selection_behavior.REORDER"
+                      defaultMessage="reorder and trim the tree"
+                    />
+                  }
+                />
+                <Radio
+                  value="dim"
+                  label={
+                    <FormattedMessage
+                      id="config.selection_behavior.DIM"
+                      defaultMessage="keep the tree, dim unrelated branches"
+                    />
+                  }
+                />
+                <Radio
+                  value="lock"
+                  label={
+                    <FormattedMessage
+                      id="config.selection_behavior.LOCK"
+                      defaultMessage="keep the tree unchanged"
+                    />
+                  }
+                />
+              </Stack>
+            </Radio.Group>
+          </div>
+        )}
 
         <div className="item" style={{padding: '0 15px 0 25px'}}>
           <Text className="sub-header" size="xs" fw={700} tt="uppercase" mb={4}>

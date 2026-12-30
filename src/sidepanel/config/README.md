@@ -12,6 +12,11 @@ the chart visualization. This includes:
   by sex).
 - **IDs**: Whether to show or hide person IDs.
 - **Sex**: Whether to show or hide indicators for sex.
+- **Selection behavior** (hourglass chart only): whether selecting a person
+  reorders and trims the tree, keeps it and dims the branches unrelated to the
+  person, or keeps it unchanged. The selected person is marked in the last two
+  modes. The related people are computed in
+  [../../chart/focus_scheme.ts](../../chart/focus_scheme.ts).
 
 It provides the data structures for the configuration, default values, functions
 to serialize/deserialize the configuration to/from URL query parameters, and the

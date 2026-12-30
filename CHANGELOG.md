@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New setting for the hourglass chart: when a person is selected, reorder the
+  tree (as before), keep it and dim unrelated branches, or keep it unchanged
+
 ## 2026-12-10
 
 - Upgraded to Topola 4 with a refreshed user interface

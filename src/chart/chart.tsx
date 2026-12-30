@@ -1,10 +1,10 @@
 import {useEffect, useMemo, useRef} from 'react';
 import {useIntl} from 'react-intl';
-import {PlaceDisplay} from '../sidepanel/config/config';
+import {PlaceDisplay, SelectionBehavior} from '../sidepanel/config/config';
 import {Media} from '../util/media';
 import {DEFAULT_PLACE_DISPLAY_COUNT, shortenPlace} from '../util/place_util';
 import {usePrevious} from '../util/previous-hook';
-import {ChartProps} from './chart_types';
+import {ChartProps, ChartType} from './chart_types';
 import {ChartWrapper, ZOOM_FACTOR} from './chart_wrapper';
 
 export function Chart(props: ChartProps) {
@@ -78,15 +78,30 @@ export function Chart(props: ChartProps) {
         props.titles !== prevProps.titles ||
         props.placeDisplay !== prevProps.placeDisplay ||
         props.placeCount !== prevProps.placeCount ||
+        props.selectionBehavior !== prevProps.selectionBehavior ||
         intl.locale !== prevLocale;
       const limitsChanged =
         props.generationsUp !== prevProps.generationsUp ||
         props.generationsDown !== prevProps.generationsDown;
+      const selectionChanged =
+        props.selection.id !== prevProps.selection.id ||
+        props.selection.generation !== prevProps.selection.generation;
+      // The wrapper decides whether a selection moves a chart that it does
+      // not reorder (see `SelectionBehavior`).
+      const lockedSelection =
+        props.chartType === ChartType.Hourglass &&
+        (props.selectionBehavior ?? SelectionBehavior.REORDER) !==
+          SelectionBehavior.REORDER;
+      // Leaving a locked mode rebuilds the chart around the selected person.
+      const unlocked =
+        !lockedSelection &&
+        props.chartType === prevProps.chartType &&
+        props.selectionBehavior !== prevProps.selectionBehavior;
       const resetPosition =
+        unlocked ||
         props.chartType !== prevProps.chartType ||
         props.data !== prevProps.data ||
-        props.selection.id !== prevProps.selection.id ||
-        props.selection.generation !== prevProps.selection.generation ||
+        (selectionChanged && !lockedSelection) ||
         limitsChanged ||
         expandAllChanged;
       chartWrapper.current.renderChart(propsWithProcessedData, intl, {
@@ -94,6 +109,7 @@ export function Chart(props: ChartProps) {
         resetPosition,
         limitsChanged,
         expandAll: expandAllChanged,
+        selectionChanged,
       });
     } else {
       chartWrapper.current.renderChart(propsWithProcessedData, intl, {

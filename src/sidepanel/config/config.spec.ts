@@ -1,11 +1,13 @@
 import {describe, expect, it} from 'vitest';
 import {
+  argsToConfig,
   configToArgs,
   DEFALUT_CONFIG,
   GenerationLimit,
   getGenerationsDown,
   getGenerationsUp,
   Occupations,
+  SelectionBehavior,
   Titles,
 } from './config';
 
@@ -41,5 +43,32 @@ describe('configToArgs', () => {
   it('returns undefined generation limits when set to ALL', () => {
     expect(getGenerationsUp(DEFALUT_CONFIG)).toBeUndefined();
     expect(getGenerationsDown(DEFALUT_CONFIG)).toBeUndefined();
+  });
+});
+
+describe('selection behavior', () => {
+  it('is reorder by default and not written to the URL', () => {
+    expect(argsToConfig({}).selectionBehavior).toBe(SelectionBehavior.REORDER);
+    expect(configToArgs(DEFALUT_CONFIG).sb).toBeNull();
+  });
+
+  it('round-trips through the URL', () => {
+    for (const [behavior, arg] of [
+      [SelectionBehavior.DIM, 'd'],
+      [SelectionBehavior.LOCK, 'l'],
+    ] as const) {
+      const args = configToArgs({
+        ...DEFALUT_CONFIG,
+        selectionBehavior: behavior,
+      });
+      expect(args.sb).toBe(arg);
+      expect(argsToConfig({sb: arg}).selectionBehavior).toBe(behavior);
+    }
+  });
+
+  it('ignores unknown values', () => {
+    expect(argsToConfig({sb: 'x'}).selectionBehavior).toBe(
+      SelectionBehavior.REORDER,
+    );
   });
 });

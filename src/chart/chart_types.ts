@@ -6,6 +6,7 @@ import {
   Ids,
   Occupations,
   PlaceDisplay,
+  SelectionBehavior,
   Sex,
   Titles,
 } from '../sidepanel/config/config';
@@ -45,6 +46,8 @@ export interface ChartProps {
   generationsDown?: number;
   /** Incremented to expand all the branches collapsed with [-] buttons. */
   expandAllRequest?: number;
+  /** What selecting a person does to the hourglass chart. */
+  selectionBehavior?: SelectionBehavior;
   /** Called once after the initial layout and SVG render completes. */
   onFirstRender?: () => void;
 }

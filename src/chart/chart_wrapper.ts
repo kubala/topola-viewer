@@ -48,10 +48,12 @@ import {
   getFontFamilyStack,
   Ids,
   Occupations,
+  SelectionBehavior,
   Sex,
   Titles,
 } from '../sidepanel/config/config';
 import {ChartProps, ChartType} from './chart_types';
+import {createFocusScheme} from './focus_scheme';
 import {createTransitConfig, TransitLabels, TransitTheme} from './transit_look';
 
 /** How much to zoom when using the +/- buttons. */
@@ -256,6 +258,15 @@ export class ChartWrapper {
   private recenterOnFontLoad = false;
   /** Node to keep in place after the next expander layout. */
   private scrollAnchor?: ScrollAnchor;
+  /**
+   * The person the chart is built around while the selection does not
+   * reorder it (see `SelectionBehavior`). Unset when it does.
+   */
+  private lockedRoot?: {id: string; generation: number};
+  /** The selected person, marked in a chart that the selection does not reorder. */
+  private selectedId?: string;
+  private lockedForData?: ModelData;
+  private lockedForType?: ChartType;
 
   /**
    * Keeps the viewport in step with the chart. The chart reports every layout
@@ -282,10 +293,30 @@ export class ChartWrapper {
     }
   };
 
+  /** Whether selecting a person leaves the chart as it is (or dims it). */
+  private isLocked(props: ChartProps): boolean {
+    return (
+      props.chartType === ChartType.Hourglass &&
+      (props.selectionBehavior ?? SelectionBehavior.REORDER) !==
+        SelectionBehavior.REORDER
+    );
+  }
+
+  /** Whether the last layout shows the person. */
+  private layoutShows(personId: string): boolean {
+    return Boolean(
+      this.lastLayout?.nodes.some(
+        (node) => node.indiId === personId || node.spouseId === personId,
+      ),
+    );
+  }
+
   private viewState(props: ChartProps): ViewState {
+    const root =
+      this.isLocked(props) && this.lockedRoot ? this.lockedRoot : undefined;
     return {
-      startIndi: props.selection.id,
-      baseGeneration: props.selection.generation,
+      startIndi: root?.id ?? props.selection.id,
+      baseGeneration: root?.generation ?? props.selection.generation,
       collapsed: this.collapsed,
     };
   }
@@ -462,6 +493,16 @@ export class ChartWrapper {
       showTitles: props.titles === Titles.SHOW,
     });
 
+    const focusScheme = this.isLocked(props)
+      ? [
+          createFocusScheme({
+            graph,
+            getSelectedId: () => this.selectedId,
+            dim: props.selectionBehavior === SelectionBehavior.DIM,
+          }),
+        ]
+      : [];
+
     return {
       graph,
       chart:
@@ -473,7 +514,7 @@ export class ChartWrapper {
       animate,
       updateSvgSize: false,
       nodePlugin,
-      schemes,
+      schemes: [...schemes, ...focusScheme],
       theme: {
         fontFamily,
         colorTarget,
@@ -629,12 +670,57 @@ export class ChartWrapper {
       resetPosition: boolean;
       limitsChanged?: boolean;
       expandAll?: boolean;
+      /** Whether the selected person differs from the previous render's. */
+      selectionChanged?: boolean;
     } = {
       initialRender: false,
       resetPosition: false,
     },
   ) {
     this.latestProps = props;
+
+    // Where a chart that the selection does not reorder is rooted.
+    const locked = this.isLocked(props);
+    const selectedChanged = this.selectedId !== props.selection.id;
+    let rerooted = false;
+    if (!locked) {
+      this.lockedRoot = undefined;
+    } else {
+      const rootInvalid =
+        !this.lockedRoot ||
+        this.lockedForData !== props.data ||
+        this.lockedForType !== props.chartType ||
+        (selectedChanged && !this.layoutShows(props.selection.id));
+      if (rootInvalid) {
+        this.lockedRoot = {
+          id: props.selection.id,
+          generation: props.selection.generation,
+        };
+        rerooted = true;
+      }
+    }
+    this.lockedForData = props.data;
+    this.lockedForType = props.chartType;
+    this.selectedId = locked ? props.selection.id : undefined;
+    // A selection inside a locked chart only moves the mark (and the dimming).
+    const markOnly =
+      locked &&
+      !rerooted &&
+      selectedChanged &&
+      !args.initialRender &&
+      !args.resetPosition &&
+      !args.limitsChanged &&
+      !args.expandAll;
+    if (markOnly && this.chart) {
+      this.resetPositionOnLayout = false;
+      this.chart.patchConfig({animate: false});
+      this.chart.update(this.viewState(props));
+      this.chart.patchConfig({animate: true});
+      return;
+    }
+    if (rerooted && args.selectionChanged) {
+      args = {...args, resetPosition: true};
+    }
 
     // Nothing changed — the SVG is already correct. Skip re-render.
     if (
@@ -667,11 +753,11 @@ export class ChartWrapper {
 
     if (
       this.lastChartType !== props.chartType ||
-      this.lastStartIndi !== props.selection.id
+      this.lastStartIndi !== this.viewState(props).startIndi
     ) {
       this.collapsed.clear();
       this.lastChartType = props.chartType;
-      this.lastStartIndi = props.selection.id;
+      this.lastStartIndi = this.viewState(props).startIndi;
     }
 
     const isFirstMount = !this.chart;

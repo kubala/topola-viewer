@@ -183,6 +183,7 @@ export function ViewPage() {
         generationsUp={getGenerationsUp(config)}
         generationsDown={getGenerationsDown(config)}
         expandAllRequest={expandAllRequest}
+        selectionBehavior={config.selectionBehavior}
         onFirstRender={() => setLoadingStatus('')}
       />
     );
@@ -214,6 +215,7 @@ export function ViewPage() {
                 expanded={showSidePanel}
                 onToggle={onToggleSidePanel}
                 onConfigChange={onConfigChange}
+                showSelectionBehavior={chartType === ChartType.Hourglass}
                 onExpandAll={
                   chartType !== ChartType.Fancy &&
                   chartType !== ChartType.Donatso &&

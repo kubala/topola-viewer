@@ -12,6 +12,7 @@ interface SidePanelProps {
   config: Config;
   onConfigChange: (patch: Partial<Config>) => void;
   onExpandAll?: () => void;
+  showSelectionBehavior?: boolean;
   expanded: boolean;
   onToggle: () => void;
 }
@@ -22,6 +23,7 @@ export function SidePanel({
   config,
   onConfigChange,
   onExpandAll,
+  showSelectionBehavior,
   expanded,
   onToggle,
 }: SidePanelProps) {
@@ -59,6 +61,7 @@ export function SidePanel({
               config={config}
               onChange={onConfigChange}
               onExpandAll={onExpandAll}
+              showSelectionBehavior={showSelectionBehavior}
             />
           </Tabs.Panel>
         </Tabs>

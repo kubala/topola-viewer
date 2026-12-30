@@ -19,6 +19,7 @@ import {
   Ids,
   Occupations,
   PlaceDisplay,
+  SelectionBehavior,
   Sex,
   Titles,
 } from '../sidepanel/config/config';
@@ -146,6 +147,7 @@ describe('url_args', () => {
         generationsUpCount: 3,
         generationsDown: GenerationLimit.ALL,
         generationsDownCount: 3,
+        selectionBehavior: SelectionBehavior.REORDER,
       });
     });
 
@@ -319,6 +321,7 @@ describe('url_args', () => {
         generationsUpCount: 3,
         generationsDown: GenerationLimit.ALL,
         generationsDownCount: 3,
+        selectionBehavior: SelectionBehavior.REORDER,
       });
     });
 

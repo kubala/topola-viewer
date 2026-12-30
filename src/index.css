@@ -86,6 +86,10 @@ ul {
   cursor: pointer;
 }
 
+.node [data-topola-region^='family:'] {
+  cursor: default;
+}
+
 #root {
   height: 100%;
   display: flex;
